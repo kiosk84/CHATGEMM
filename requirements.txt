@@ -1,0 +1,16 @@
+aiogram==3.4.1
+flask==3.0.2
+requests==2.31.0
+flask-cors==4.0.1
+python-dotenv==1.0.0
+flask-sqlalchemy==3.1.1
+flask-httpauth==4.8.0
+python-jose==3.3.0
+passlib==1.7.4
+gunicorn==21.2.0
+SQLAlchemy==2.0.23
+typing-extensions==4.8.0
+Werkzeug==3.0.1
+pydantic==1.10.13
+sqlalchemy2-stubs==0.0.2a35
+greenlet==3.0.3
