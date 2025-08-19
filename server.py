@@ -1,25 +1,54 @@
+import os
+import json
+import logging
+import requests
+import time
 from flask import Flask, request, jsonify, make_response, Response, stream_with_context
 from flask_cors import CORS
 from flask_httpauth import HTTPBasicAuth
+from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash, check_password_hash
+from dotenv import load_dotenv
 from functools import wraps
-import logging
-import json
 from datetime import datetime
-import requests
-from models import db, Message, init_db
+
+# Load environment variables
+load_dotenv()
+
+# Import config after loading .env
 from config import config
 
 # Initialize Flask app
 app = Flask(__name__)
+
+# Настройка CORS
+CORS(app, resources={
+    r"/api/*": {
+        "origins": [
+            "https://chatgemm.vercel.app",
+            "http://localhost:5173"  # для локальной разработки
+        ],
+        "methods": ["GET", "POST", "OPTIONS"],
+        "allow_headers": ["Content-Type", "Authorization", "X-Requested-With"],
+        "expose_headers": ["Content-Type", "Content-Length"],
+        "supports_credentials": True
+    }
+})
+
+# Load config
 app.config['SQLALCHEMY_DATABASE_URI'] = config.DATABASE_URI
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['SECRET_KEY'] = config.SECRET_KEY
 
-# Initialize extensions
-CORS(app)
+# Import models after app is created
+from models import db, init_db, Message
+
+# Initialize database
+db.init_app(app)
+with app.app_context():
+    db.create_all()
+
 auth = HTTPBasicAuth()
-init_db(app)
 
 # Configure logging
 logging.basicConfig(
@@ -29,15 +58,15 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 # Authentication
-users = {
-    config.API_USERNAME: generate_password_hash(config.API_PASSWORD)
-}
-
 @auth.verify_password
 def verify_password(username, password):
-    if username in users and check_password_hash(users.get(username), password):
+    if username == config.API_USERNAME and password == config.API_PASSWORD:
         return username
-    return False
+    return None
+
+@auth.error_handler
+def unauthorized():
+    return jsonify({"error": "Unauthorized access"}), 401
 
 def require_api_key(f):
     @wraps(f)
